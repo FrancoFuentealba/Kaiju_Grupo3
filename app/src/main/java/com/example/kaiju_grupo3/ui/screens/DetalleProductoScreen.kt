@@ -59,6 +59,7 @@ fun DetalleProductoScreen(
     mainViewModel: MainViewModel,
     inventarioViewModel: InventarioViewModel
 ) {
+    val rolActual by mainViewModel.rolActual.collectAsStateWithLifecycle()
     val flujoProducto = remember(productoId) { inventarioViewModel.producto(productoId) }
     val flujoMovimientos = remember(productoId) { inventarioViewModel.movimientosDe(productoId) }
     val producto by flujoProducto.collectAsStateWithLifecycle(initialValue = null)
@@ -101,11 +102,15 @@ fun DetalleProductoScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { mainViewModel.navigateTo(Screen.ProductoEditar(productoId)) }) {
-                        Icon(Icons.Filled.Edit, contentDescription = "Editar producto")
+                    if (rolActual.puedeEditarProducto()) {
+                        IconButton(onClick = { mainViewModel.navigateTo(Screen.ProductoEditar(productoId)) }) {
+                            Icon(Icons.Filled.Edit, contentDescription = "Editar producto")
+                        }
                     }
-                    IconButton(onClick = { mostrarConfirmacion = true }) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Eliminar producto")
+                    if (rolActual.puedeEliminarProducto()) {
+                        IconButton(onClick = { mostrarConfirmacion = true }) {
+                            Icon(Icons.Filled.Delete, contentDescription = "Eliminar producto")
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -117,11 +122,13 @@ fun DetalleProductoScreen(
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { mainViewModel.navigateTo(Screen.MovimientoNuevo(productoId)) },
-                icon = { Icon(Icons.Filled.SwapVert, contentDescription = null) },
-                text = { Text("Registrar movimiento") }
-            )
+            if (rolActual.puedeRegistrarMovimiento()) {
+                ExtendedFloatingActionButton(
+                    onClick = { mainViewModel.navigateTo(Screen.MovimientoNuevo(productoId)) },
+                    icon = { Icon(Icons.Filled.SwapVert, contentDescription = null) },
+                    text = { Text("Registrar movimiento") }
+                )
+            }
         }
     ) { innerPadding ->
         val actual = producto

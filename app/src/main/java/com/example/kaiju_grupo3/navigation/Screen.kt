@@ -8,6 +8,7 @@ sealed class Screen(val route: String) {
     data object Registro : Screen(route = "registro")
     data object Resumen : Screen(route = "resumen")
 
+    data object RecuperarClave : Screen(route = "recuperar_clave")
     // --- Pestañas principales (barra inferior) ---
     data object Inventario : Screen(route = "inventario")
     data object Movimientos : Screen(route = "movimientos")

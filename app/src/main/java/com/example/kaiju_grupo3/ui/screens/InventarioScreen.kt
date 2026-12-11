@@ -61,6 +61,7 @@ fun InventarioScreen(
     val resumen by inventarioViewModel.resumen.collectAsStateWithLifecycle()
     val cargando by inventarioViewModel.cargando.collectAsStateWithLifecycle()
     val errorSync by inventarioViewModel.errorSync.collectAsStateWithLifecycle()
+    val rolActual by mainViewModel.rolActual.collectAsStateWithLifecycle()
 
     // Estado de la API externa del dólar (mindicador.cl)
     val dolar by dolarViewModel.dolar.collectAsStateWithLifecycle()
@@ -79,8 +80,10 @@ fun InventarioScreen(
         tabActual = Screen.Inventario,
         viewModel = mainViewModel,
         floatingActionButton = {
-            FloatingActionButton(onClick = { mainViewModel.navigateTo(Screen.ProductoNuevo) }) {
-                Icon(Icons.Filled.Add, contentDescription = "Nuevo producto")
+            if (rolActual.puedeCrearProducto()) {
+                FloatingActionButton(onClick = { mainViewModel.navigateTo(Screen.ProductoNuevo) }) {
+                    Icon(Icons.Filled.Add, contentDescription = "Nuevo producto")
+                }
             }
         }
     ) { innerPadding ->
@@ -94,6 +97,27 @@ fun InventarioScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                ElevatedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.elevatedCardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer
+                    )
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = "Rol activo: ${rolActual.nombreVisible}",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        Text(
+                            text = rolActual.descripcion,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                }
+            }
             // Los ítems con span = maxLineSpan ocupan todo el ancho de la grilla.
 
             // Tarjeta del dólar (API externa)
