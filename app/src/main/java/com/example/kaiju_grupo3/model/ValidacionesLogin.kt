@@ -1,15 +1,25 @@
 package com.example.kaiju_grupo3.model
 
-// Reglas del inicio de sesión. Funciones puras para poder probarlas con tests unitarios.
+data class CuentaDemo(
+    val correo: String,
+    val clave: String,
+    val rol: RolUsuario
+)
+
 object ValidacionesLogin {
 
-    // Usuario de prueba.
     const val CORREO_PRUEBA = "prueba@kaiju.cl"
     const val CLAVE_PRUEBA = "kaiju123"
 
-    private val REGEX_CORREO = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+    val cuentasDemo: List<CuentaDemo> = listOf(
+        CuentaDemo("admin@kaiju.cl", CLAVE_PRUEBA, RolUsuario.Administrador),
+        CuentaDemo("supervisor@kaiju.cl", CLAVE_PRUEBA, RolUsuario.Supervisor),
+        CuentaDemo("bodega@kaiju.cl", CLAVE_PRUEBA, RolUsuario.Bodeguero),
+        CuentaDemo("consulta@kaiju.cl", CLAVE_PRUEBA, RolUsuario.Consulta)
+    )
 
-    // Revisa el formato de los campos (no si las credenciales son correctas).
+    val REGEX_CORREO = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+
     fun validar(correo: String, clave: String): LoginErrores = LoginErrores(
         correo = when {
             correo.isBlank() -> "Campo obligatorio"
@@ -23,13 +33,49 @@ object ValidacionesLogin {
         }
     )
 
-    // Las credenciales sirven si son las del usuario de prueba o las del usuario recién registrado.
-    fun credencialesValidas(correo: String, clave: String, registrado: UsuarioUiEstado?): Boolean {
+    fun existeCorreo(correo: String, registrado: UsuarioUiEstado?): Boolean {
         val c = correo.trim()
-        if (c.equals(CORREO_PRUEBA, ignoreCase = true) && clave == CLAVE_PRUEBA) return true
+        if (c.isBlank()) return false
+        if (c.equals(CORREO_PRUEBA, ignoreCase = true)) return true
+        if (cuentasDemo.any { it.correo.equals(c, ignoreCase = true) }) return true
         return registrado != null &&
                 registrado.correo.isNotBlank() &&
-                c.equals(registrado.correo.trim(), ignoreCase = true) &&
-                clave == registrado.clave
+                c.equals(registrado.correo.trim(), ignoreCase = true)
     }
+
+    fun resolverRol(
+        correo: String,
+        clave: String,
+        registrado: UsuarioUiEstado?,
+        clavesActualizadas: Map<String, String> = emptyMap()
+    ): RolUsuario? {
+        val c = correo.trim()
+        val claveOverride = clavesActualizadas[c.lowercase()]
+
+        if (c.equals(CORREO_PRUEBA, ignoreCase = true)) {
+            val esperada = claveOverride ?: CLAVE_PRUEBA
+            return if (clave == esperada) RolUsuario.Administrador else null
+        }
+
+        cuentasDemo.firstOrNull { it.correo.equals(c, ignoreCase = true) }?.let { cuenta ->
+            val esperada = claveOverride ?: cuenta.clave
+            return if (clave == esperada) cuenta.rol else null
+        }
+
+        if (registrado != null &&
+            registrado.correo.isNotBlank() &&
+            c.equals(registrado.correo.trim(), ignoreCase = true)
+        ) {
+            val esperada = claveOverride ?: registrado.clave
+            return if (clave == esperada) registrado.rol else null
+        }
+        return null
+    }
+
+    fun credencialesValidas(
+        correo: String,
+        clave: String,
+        registrado: UsuarioUiEstado?,
+        clavesActualizadas: Map<String, String> = emptyMap()
+    ): Boolean = resolverRol(correo, clave, registrado, clavesActualizadas) != null
 }

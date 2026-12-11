@@ -5,6 +5,7 @@ data class UsuarioUiEstado(
     val correo: String = "",
     val clave: String = "",
     val direccion: String = "",
+    val rol: RolUsuario = RolUsuario.Bodeguero,
     val aceptaTerminos: Boolean = false,
     val errores: UsuarioErrores = UsuarioErrores()
 )
