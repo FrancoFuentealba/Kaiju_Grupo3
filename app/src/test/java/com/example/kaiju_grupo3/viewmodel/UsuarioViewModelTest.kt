@@ -1,13 +1,14 @@
 package com.example.kaiju_grupo3.viewmodel
 
+import com.example.kaiju_grupo3.model.RolUsuario
+import com.example.kaiju_grupo3.model.ValidacionesLogin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-// validarFormulario() usa android.util.Patterns, que no existe en un test unitario de la JVM;
-// esa función se prueba en androidTest. Aquí se prueba el resto del estado del formulario.
 class UsuarioViewModelTest {
 
     private lateinit var vm: UsuarioViewModel
@@ -18,39 +19,63 @@ class UsuarioViewModelTest {
     }
 
     @Test
-    fun `el estado inicial esta vacio y sin terminos aceptados`() {
-        val s = vm.estado.value
-        assertEquals("", s.nombre)
-        assertEquals("", s.correo)
-        assertEquals("", s.clave)
-        assertEquals("", s.direccion)
-        assertFalse(s.aceptaTerminos)
+    fun `validarFormulario detecta campos vacios e invalidos`() {
+        assertFalse(vm.validarFormulario())
+        val e = vm.estado.value.errores
+        assertEquals("Campo obligatorio", e.nombre)
+        assertEquals("Correo inválido", e.correo)
+        assertEquals("Debe tener al menos 6 caracteres", e.clave)
+        assertEquals("Campo obligatorio", e.direccion)
+        assertEquals("Debes aceptar los términos", e.terminos)
     }
 
     @Test
-    fun `cada onChange guarda el valor en su campo`() {
+    fun `validarFormulario acepta datos validos y guarda rol elegido`() {
         vm.onNombreChange("Franco")
         vm.onCorreoChange("franco@kaiju.cl")
-        vm.onClaveChange("kaiju123")
-        vm.onDireccionChange("Santiago")
+        vm.onClaveChange("clave123")
+        vm.onDireccionChange("Buin 123")
+        vm.onRolChange(RolUsuario.Supervisor)
         vm.onAceptarTerminosChange(true)
 
-        val s = vm.estado.value
-        assertEquals("Franco", s.nombre)
-        assertEquals("franco@kaiju.cl", s.correo)
-        assertEquals("kaiju123", s.clave)
-        assertEquals("Santiago", s.direccion)
-        assertTrue(s.aceptaTerminos)
+        assertTrue(vm.validarFormulario())
+        assertEquals(RolUsuario.Supervisor, vm.estado.value.rol)
     }
 
     @Test
-    fun `cambiar un campo no modifica los demas`() {
-        vm.onNombreChange("Franco")
-        vm.onDireccionChange("Santiago")
+    fun `recuperarClave falla si el correo no existe o las claves no coinciden`() {
+        vm.onRecuperarCorreoChange("noexiste@kaiju.cl")
+        vm.onRecuperarNuevaClaveChange("nueva123")
+        vm.onRecuperarConfirmarClaveChange("otra123")
 
-        vm.onNombreChange("Franco F.")
+        assertFalse(vm.recuperarClave())
+        assertEquals("No existe una cuenta con ese correo", vm.recuperacion.value.errores.correo)
+        assertEquals("Las contraseñas no coinciden", vm.recuperacion.value.errores.confirmarClave)
+    }
 
-        assertEquals("Franco F.", vm.estado.value.nombre)
-        assertEquals("Santiago", vm.estado.value.direccion)
+    @Test
+    fun `recuperarClave actualiza la contrasena y permite iniciar sesion con ella`() {
+        vm.onRecuperarCorreoChange("bodega@kaiju.cl")
+        vm.onRecuperarNuevaClaveChange("nueva999")
+        vm.onRecuperarConfirmarClaveChange("nueva999")
+
+        assertTrue(vm.recuperarClave())
+        assertTrue(vm.recuperacion.value.exito)
+
+        val rol = ValidacionesLogin.resolverRol(
+            correo = "bodega@kaiju.cl",
+            clave = "nueva999",
+            registrado = vm.estado.value,
+            clavesActualizadas = vm.clavesActualizadas.value
+        )
+        assertEquals(RolUsuario.Bodeguero, rol)
+        assertNull(
+            ValidacionesLogin.resolverRol(
+                correo = "bodega@kaiju.cl",
+                clave = ValidacionesLogin.CLAVE_PRUEBA,
+                registrado = vm.estado.value,
+                clavesActualizadas = vm.clavesActualizadas.value
+            )
+        )
     }
 }
